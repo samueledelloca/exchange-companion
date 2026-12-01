@@ -163,7 +163,9 @@ export const MEMES = {
 // 2026 estimates for the simulation, to be checked by the group: USI Home
 // about 650 CHF/month, private rooms 650-700, deposit up to 3 months on a lease,
 // train from Germany about 130, Swiss national visa about 80, permit and
-// biometrics: 0 (three exchange students in our group paid nothing, 2026), Swisscare-type student insurance 80-95 CHF/month,
+// biometrics: 147 in total, billed by post after the biometrics (invoice received by an
+// exchange student in Lugano, Dec 2026: annual permit 95, permit card 22, biometrics 20,
+// postage 10; students first told us it was free), Swisscare-type student insurance 80-95 CHF/month,
 // Arcobaleno student monthly pass about 55, surcharge for a partially valid
 // ticket (wrong zones) about 75 plus the fare (75 in Zurich, 105 in Lausanne; Ticino not found), taxi
 // Malpensa-Lugano about 160, Serafe 335 a year per household.
@@ -461,7 +463,7 @@ export const STEPS = [
         };
         return {
           text: '📬 A letter from the canton: book your biometrics appointment (photo and fingerprints).',
-          choices: [{ id: 'book', label: 'Book and go to the appointment', go: c => { c.days(3); return { end: 'done', mood: 'win', note: 'Biometrics done. Your permit card will follow by post.' }; } }],
+          choices: [{ id: 'book', label: 'Book and go to the appointment', go: c => { c.days(3); c.cost(147, 'Residence permit, permit card and biometrics fees'); return { end: 'done', mood: 'win', note: 'Biometrics done. Your permit card will follow by post, and so does a bill: 147 CHF for the permit, the card, the biometrics and postage, to pay within a few weeks.' }; } }],
         };
       },
       suspended: () => ({

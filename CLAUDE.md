@@ -62,8 +62,9 @@ Without the right key it returns "not found" (404).
   per participant; status message rich/bare, varying within the run. At least one problem per
   run, its cause logged as choice, random or forced. Memes only in the playful variant, one per
   outcome (`res.meme` in `content.js`), and they must match the outcome.
-- Costs are central (planned vs surprises). Residence permit, biometrics and registration
-  cost 0 for students; the visa fee only applies to visa students. Sources are in the header
+- Costs are central (planned vs surprises). Registration at Punto Città costs 0. The residence
+  permit, card and biometrics are billed afterwards (147 CHF, a surprise cost, from a real
+  invoice, Dec 2026); the visa fee only applies to visa students. Sources are in the header
   comment of `content.js`; do not invent new figures without a source.
 - Phones: full-screen map with pinch, drag and double-tap (no zoom buttons, removed on purpose),
   the camera follows the suggested place and keeps it visible beside open panels.
