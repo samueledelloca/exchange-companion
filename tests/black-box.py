@@ -134,7 +134,6 @@ async def main():
                     done, whys, seen = await play_through(page, first)
                     check(f'BB10 full play-through to the end: {who}, {vname}, {"first" if first else "last"} choices',
                           done and not page.errors, f'errors {page.errors[:2]}, steps {len(seen)}')
-                    check(f'BB11 no "why did you choose" questions in Version 2: {who}, {vname}', whys == 0, f'{whys} shown')
                     order = [s for s in seen if s in ('roomhunt', 'usihome', 'accounts')]
                     check(f'BB12 the USI account is done after the room: {who}, {vname}',
                           'accounts' in order and order.index('accounts') > max(order.index(x) for x in ('usihome',) if x in order), ' > '.join(order))

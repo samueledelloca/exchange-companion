@@ -12,7 +12,7 @@ interactive map. Read `README.md` (files, URL parameters) and `DEPLOY.md` (publi
   https://exchange-companion.pages.dev, for anyone still evaluating; leave it as it is.
   Version 2 (Final) is the branch `v2-final`, with the class feedback of 2.12; every push to it
   publishes https://v2-final.exchange-companion.pages.dev (sessions there are labelled
-  `preview`, and the why-prompts are off). Tests: `node tests/white-box.mjs`.
+  `preview`). Tests: `node tests/white-box.mjs`.
 
 ## Study data
 The data can be exported without the maintainer's laptop. The site has a protected download,

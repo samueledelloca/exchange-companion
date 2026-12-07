@@ -841,7 +841,6 @@ function openCosts() {
     <h3>Planned</h3>${planned.length ? `<ul class="costlist">${planned.map(row).join('')}</ul>` : '<p class="muted">Nothing yet.</p>'}
     <h3>Surprises</h3>${surprise.length ? `<ul class="costlist bad">${surprise.map(row).join('')}</ul>` : '<p class="muted">None so far. Nice.</p>'}
     ${rent ? `<p class="next">Still ahead: about <b>${chf(rent * (months - 1))}</b> of rent for the other ${months - 1} months, plus food (around 400 CHF a month).</p>` : ''}
-    ${s.flags.semp ? `<p class="next">Coming in: a SEMP grant of about ${chf(380 * months)} to ${chf(440 * months)}${s.flags.semp === 'late' ? ', later than it could have, since you have not signed the agreement yet' : ''}. Not counted above.</p>` : ''}
     <p class="muted small">Rough estimates for this simulation.</p>`, 'Budget');
 }
 
@@ -999,7 +998,7 @@ function demoArrival(mode) {
   s.profile = { preset: p.id, name: p.name, flag: p.flag, origin: p.origin, visa: false, stay: p.stay, abroad: p.abroad };
   for (const id of ['accounts', 'usihome', 'roomhunt', 'courses', 'funding']) s.steps[id] = { status: 'done' };
   s.steps.recognition = { status: 'waiting' }; s.waits.recognition = 2;
-  Object.assign(s.flags, { savedCreds: true, semp: true, housing: 'sublet', ownerLetter: true, courses: ['daf', 'ie', 'dm'], travelMode: mode, travelVia: params.get('via') === 'zurich' ? 'zurich' : 'milan',
+  Object.assign(s.flags, { savedCreds: true, housing: 'sublet', ownerLetter: true, courses: ['daf', 'ie', 'dm'], travelMode: mode, travelVia: params.get('via') === 'zurich' ? 'zurich' : 'milan',
     travelNote: { train: 'Six hours of mountains and tunnels, right on time.', flight: 'Cheap flight, bus on time. Lucky you.', car: 'Your family carries the boxes and leaves you a full fridge.' }[mode] });
   s.day = -16; s.place = 'roomsearch';
   s.costs.push({ chf: 1400, why: 'Sublet: deposit and first month', kind: 'planned', day: -20 });

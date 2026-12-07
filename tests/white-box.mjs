@@ -157,16 +157,16 @@ test('F4 non-EU students can get the insurance exemption', () => {
   const st = byId('insurance');
   const sc = st.scenes.start(makeCtx({ origin: 'noneu', stay: 'semester' }));
   ok(/exempt/i.test(sc.text) && !/cannot get the exemption/i.test(sc.text), 'non-EU text still says no exemption');
-  ok(sc.choices.some(c => /swisscare/i.test(c.label)), 'no Swisscare option');
+  ok(/swisscare/i.test(sc.text), 'Swisscare not named');
 });
 test('F5 "call the office" gives the phone number and the email', () => {
   ok(src.includes('+41 91 814 55 00') && src.includes('di-sp.migrazione@ti.ch'), 'contacts missing');
 });
-test('F6 SEMP grant step exists, before departure, with the right text per origin', () => {
+test('F6 SEMP grant step exists before departure, for European students only, with the amount by country', () => {
   const st = byId('funding'); ok(st && st.area === 'prep', 'no funding step in Preparation');
   ok(byId('arrive').requires.includes('funding'), 'arrival does not wait for the funding step');
-  ok(/SEMP/.test(st.scenes.start(makeCtx({ origin: 'eu' })).text), 'EU text without SEMP');
-  ok(/outside Europe/.test(st.scenes.start(makeCtx({ origin: 'noneu' })).text), 'non-EU text wrong');
+  ok(st.when({ profile: { origin: 'eu' } }) && !st.when({ profile: { origin: 'noneu' } }), 'shown to the wrong students');
+  ok(/SEMP/.test(st.scenes.start(makeCtx({ origin: 'eu' })).text) && /country/.test(st.scenes.start(makeCtx({ origin: 'eu' })).text), 'text without SEMP or country');
 });
 test('F7 places to visit open right after arrival (not after the permit)', () => {
   const st = byId('daytrips'); ok(st, 'no day trips step');
@@ -192,9 +192,16 @@ test('no em-dash or middle dot in participant texts', () => {
   const bad = strings.filter(t => /[—·]/.test(t));
   ok(!bad.length, `${bad.length} texts: ${bad.slice(0, 3).join(' | ')}`);
 });
-test('the two new problems of Version 2 are mapped to a barrier code in the header', () => {
+test('the new visa problem of Version 2 is mapped to a barrier code in the header', () => {
   const header = src.slice(0, src.indexOf('export const BUDDY'));
-  for (const id of ['visa-incomplete', 'exemption-refused']) ok(header.includes(id) && src.includes(`problem('${id}'`), `${id} not mapped`);
+  for (const id of ['visa-incomplete']) ok(header.includes(id) && src.includes(`problem('${id}'`), `${id} not mapped`);
+});
+test('nothing beyond the feedback: no new tips, no new past-trip entries, no new jokes on day trips or SEMP', () => {
+  ok(!TIPS.funding && !TIPS.daytrips, 'new tips added');
+  ok(!TRIPS.some(t => (t.steps || t.path || []).some(([sid]) => sid === 'funding' || sid === 'daytrips')), 'new past-trip entries');
+  const c = makeCtx({ origin: 'eu' });
+  ok(!byId('daytrips').scenes.start(c).choices.some(ch => ch.go(makeCtx({ origin: 'eu' })).meme), 'jokes on day trips');
+  ok(!byId('funding').scenes.start(c).choices.some(ch => ch.go(makeCtx({ origin: 'eu' })).meme), 'joke on SEMP');
 });
 test('memes are pairs of two lines', () => {
   for (const [k, list] of Object.entries(MEMES)) for (const m of [].concat(list)) ok(!Array.isArray(m) || m.length === 2, `meme ${k}`);

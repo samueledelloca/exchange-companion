@@ -37,9 +37,7 @@ export const CONFIG = {
 
   // At most this many "why did you choose that?" prompts per session,
   // each shown with this probability on eligible choices.
-  // Version 2 is not a study round, so the "why did you choose that?" prompts are off
-  // (Version 1 keeps 3). Set back to 3 to bring them back.
-  WHY_MAX: 0,
+  WHY_MAX: 3,
   WHY_PROB: 0.5,
 
   // Contact shown in the consent text.
