@@ -17,9 +17,6 @@ function studyRound() {
 }
 
 export const CONFIG = {
-  // Two versions of the app: 'Version 1 (User evaluation)' is the live site on main, as
-  // tested in class; 'Version 2 (Final)' is the v2-final branch with the class feedback.
-  EDITION: 'Version 2 (Final)',
 
   VERSION: 'dev', // replaced by scripts/deploy.sh; recorded in every session
   // Where the anonymous session log is POSTed. Relative, so it works under any

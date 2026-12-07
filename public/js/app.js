@@ -97,11 +97,9 @@ function intro() {
   screen(`
     <main class="intro card-screen">
       <div class="buddy-hero">${buddySvg(150)}</div>
-      <p class="muted small">${CONFIG.EDITION}</p>
       <h1>Ciao! I'm ${BUDDY.name}, your exchange companion.</h1>
       <p class="lead">This is a role-play. In the next 5 to 10 minutes you <b>play the part of an exchange student</b> coming to USI, in Lugano: you pick a character, then do their paperwork, find them a room, pick their courses and settle in. I come along.</p>
       <p>Everything is simulated and simplified, but the problems along the way are ones real exchange students run into.</p>
-      <p class="muted small">It is a practice run, not a service: nothing here does your real paperwork. The aim is that you know what to expect, and in which order, before you do it for real.</p>
       ${isPhone() && innerHeight > innerWidth ? '<p class="muted small">📱↻ On a phone the map is wider if you turn it sideways.</p>' : ''}
       <button class="btn primary" id="go">Sounds good, what's next?</button>
     </main>`, 'center');

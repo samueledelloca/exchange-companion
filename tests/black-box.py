@@ -87,7 +87,7 @@ async def main():
 
         # BB1 version label
         page = await b.new_page(viewport=DESK); await page.goto(V2 + '/?round=test')
-        check('BB1 the start screen says "Version 2 (Final)"', 'Version 2 (Final)' in await page.inner_text('body'))
+        check('BB1 the start screen is the same as Version 1 (no extra label or text)', 'Version 2' not in await page.inner_text('body') and 'practice run' not in await page.inner_text('body'))
 
         # BB2-3 order of steps (non-EU)
         page = await new_game(b, V2, 'mariana', DESK)
