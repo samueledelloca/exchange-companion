@@ -8,6 +8,11 @@ interactive map. Read `README.md` (files, URL parameters) and `DEPLOY.md` (publi
   `wrangler.toml` goes live automatically (GitHub Action `Publish`, about a minute).
   Check the run in the Actions tab after pushing.
 - Do not push on 26.11 or 2.12 during the class sessions unless asked: people are playing.
+- Two versions. Version 1 (User evaluation) is `main`, live at
+  https://exchange-companion.pages.dev, for anyone still evaluating; leave it as it is.
+  Version 2 (Final) is the branch `v2-final`, with the class feedback of 2.12; every push to it
+  publishes https://v2-final.exchange-companion.pages.dev (sessions there are labelled
+  `preview`, and the why-prompts are off). Tests: `node tests/white-box.mjs`.
 
 ## Study data
 The data can be exported without the maintainer's laptop. The site has a protected download,
@@ -31,7 +36,8 @@ Without the right key it returns "not found" (404).
 - `data/` is git-ignored. Never commit recordings or CSVs; never paste participant answers
   into GitHub. Summaries (counts, means) in the chat are fine.
 - Rounds: `test` (team tests and everything before 20.11.2026, 40 sessions), `pre-class`
-  (until 25.11), `class-2026-11-26`, `class-2026-12-02`, `online` (other days after 26.11).
+  (until 25.11), `class-2026-11-26`, `class-2026-12-02`, `online` (other days after 26.11),
+  `preview` (Version 2 and any other preview link: leave it out of the analysis).
   The label is set by date in `public/js/config.js`; `?round=test` forces `test`.
 - Column meanings: `DEPLOY.md` (Get the data). UEQ-S items are scored -3..+3, items 1-4
   pragmatic, 5-8 hedonic. `functions/api/export.js` and `scripts/to_csv.py` must produce the

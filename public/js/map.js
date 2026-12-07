@@ -123,19 +123,21 @@ export function drawMap(svg, steps, state, visible, onOpen) {
       'aria-label': `${st.title}, ${area.label}, ${statusText(status)}`,
     });
     g.style.setProperty('--area', area.color);
-    g.appendChild(el('circle', { r: 34, class: 'halo' }));
-    g.appendChild(el('circle', { r: 26, class: 'disc' }));
-    g.appendChild(el('text', { class: 'icon', 'text-anchor': 'middle', y: 8 }, p.icon));
+    // the suggested next step is drawn bigger, so it is the obvious place to tap
+    const big = state.next === st.id, R = big ? 36 : 26;
+    g.appendChild(el('circle', { r: big ? 50 : 34, class: 'halo' }));
+    g.appendChild(el('circle', { r: R, class: 'disc' }));
+    g.appendChild(el('text', { class: `icon${big ? ' big' : ''}`, 'text-anchor': 'middle', y: big ? 11 : 8 }, p.icon));
     if (BADGE[status]) {
-      const b = el('g', { class: `badge ${status}`, transform: 'translate(20 -20)' });
+      const b = el('g', { class: `badge ${status}`, transform: `translate(${R * 0.77} ${-R * 0.77})` });
       b.appendChild(el('circle', { r: 10 }));
       b.appendChild(el('text', { 'text-anchor': 'middle', y: 4 }, BADGE[status]));
       g.appendChild(b);
     }
-    const label = el('text', { class: 'nlabel', 'text-anchor': 'middle', y: 46 }, p.label);
+    const label = el('text', { class: 'nlabel', 'text-anchor': 'middle', y: R + 20 }, p.label);
     g.appendChild(label);
     if (state.next === st.id) {
-      const flag = el('g', { class: 'nextflag', transform: 'translate(0 -44)' });
+      const flag = el('g', { class: 'nextflag', transform: `translate(0 ${-R - 20})` });
       flag.appendChild(el('rect', { x: -40, y: -12, width: 80, height: 22, rx: 11 }));
       flag.appendChild(el('text', { 'text-anchor': 'middle', y: 4 }, 'Suggested'));
       g.appendChild(flag);
