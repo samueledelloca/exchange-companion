@@ -36,6 +36,9 @@ const s = {
   consent: false, profile: null, steps: {}, flags: {}, day: -35, costs: [], problems: [],
   counters: {}, waits: {}, statusStyle: {}, next: null, place: 'laptop', why: 0, finished: false, shareTrip: false,
 };
+const HOME2 = { ...PLACES.home2 };
+const NO_UNDO = ['arrive']; // the arrival scene and the fog cannot be rewound
+let pendingSnap = null, lastUndo = null;
 const byId = id => STEPS.find(x => x.id === id);
 const visible = st => !st.when || st.when(s);
 const satisfied = id => { const st = byId(id); return !st || !visible(st) || s.steps[id]?.status === 'done'; };
@@ -409,7 +412,7 @@ function openStep(id) {
   const bub = $('#bubble'); if (bub) bub.hidden = true;
   if ($('#map')?.classList.contains('viewing-trip')) { drawTrail($('#map'), null); $('#tripBanner').hidden = true; tripButton(null); }
   log('open_step', { step: id, status });
-  if (status !== 'done' && status !== 'locked' && current?.id !== id) { dayAtOpen = s.day; costsAtOpen = s.costs.length; }
+  if (status !== 'done' && status !== 'locked' && current?.id !== id) { dayAtOpen = s.day; costsAtOpen = s.costs.length; pendingSnap = { id, json: JSON.stringify(s) }; }
   const panel = $('#panel'); panel.hidden = false;
   panel.style.setProperty('--area', AREAS[st.area].color);
   // phones: show the place in the part of the map the panel leaves visible
@@ -420,7 +423,10 @@ function openStep(id) {
     return;
   }
   if (status === 'done') {
-    panelHtml(st, `<p>You already did this one. ✓</p>${tipsHtml(id)}`, [], 'done');
+    const canUndo = lastUndo?.id === id;
+    panelHtml(st, `<p>You already did this one. ✓</p>${picksHtml(id)}${tipsHtml(id)}`,
+      canUndo ? ['<button class="btn ghost" id="undo">↩ Go back and choose differently</button>'] : [], 'done');
+    if (canUndo) $('#undo').onclick = undoLast;
     return;
   }
   const scene = status === 'waiting' ? 'waiting' : status === 'action' ? 'ready' : status === 'later' ? 'later' : 'start';
@@ -481,6 +487,7 @@ function renderScene(id, sceneId) {
     $('#submit').onclick = () => {
       const sel = [...document.querySelectorAll('#panel .multi input:checked')].map(i => i.value);
       log('multi', { step: id, scene: sceneId, selected: sel });
+      pickMade(id, sc.multi.filter(m => sel.includes(m.id)).map(m => m.label).join(', ') || 'nothing');
       const res = sc.submit(ctx, sel);
       if (res && res.error) { $('#err').textContent = res.error; return; }
       handle(id, res);
@@ -494,10 +501,34 @@ function renderScene(id, sceneId) {
   document.querySelectorAll('#panel [data-c]').forEach(b => b.onclick = () => {
     const c = sc.choices.find(x => x.id === b.dataset.c);
     log('choice', { step: id, scene: sceneId, choice: c.id });
+    pickMade(id, c.label);
     const res = c.go(ctx);
     if (sc.why && s.why < CONFIG.WHY_MAX && rng() < CONFIG.WHY_PROB) askWhy(st, c, () => handle(id, res));
     else handle(id, res);
   });
+}
+
+// What the participant chose on each step, shown on walked steps and in "My steps".
+function pickMade(id, label) { (s.steps[id].picks = s.steps[id].picks || []).push(label.replace(/<[^>]+>/g, '')); }
+function picksHtml(id) {
+  const p = s.steps[id]?.picks;
+  return p?.length ? `<div class="picks"><p><b>What you chose</b></p><ol>${p.map(x => `<li>${x}</li>`).join('')}</ol></div>` : '';
+}
+
+// Go back on the last finished step: the whole state returns to the moment it was opened
+// (time, money, problems), then the step starts again.
+function undoLast() {
+  const u = lastUndo; if (!u) return;
+  log('retry', { step: u.id });
+  const prev = JSON.parse(u.json);
+  for (const k of Object.keys(s)) delete s[k];
+  Object.assign(s, prev);
+  Object.assign(PLACES.home2, HOME2);
+  lastUndo = null; pendingSnap = null; current = null;
+  shownStamps.clear(); Object.keys(AREAS).filter(areaDone).forEach(a => shownStamps.add(a));
+  shownCost = null; shownDay = null;
+  redraw();
+  openStep(u.id);
 }
 
 function trackTips(id) {
@@ -587,6 +618,8 @@ function finishStep(id, res) {
   const before = Object.keys(AREAS).filter(areaDone);
   s.steps[id].status = status;
   s.place = st.place;
+  lastUndo = !NO_UNDO.includes(id) && pendingSnap?.id === id ? pendingSnap : null;
+  pendingSnap = null;
   if (status === 'wait' || status === 'waiting') s.waits[id] = st.waitSteps;
   log('outcome', { step: id, end: res.end, mood: res.mood, day: s.day, totalCHF: total(), surpriseCHF: extra() });
   // simulated time: other procedures move on while you act
@@ -635,7 +668,9 @@ function finishStep(id, res) {
   const nx = s.next && s.next !== id ? byId(s.next) : null;
   panelHtml(st, body, [
     nx ? `<button class="btn primary" id="goNext">Suggested next: ${nx.title}</button>` : '',
-    '<button class="btn ghost" id="backMap">Back to the map</button>'], status, 'outcome');
+    '<button class="btn ghost" id="backMap">Back to the map</button>',
+    lastUndo ? '<button class="btn-link" id="undo">↩ Go back and choose differently</button>' : ''], status, 'outcome');
+  if (lastUndo) $('#undo').onclick = undoLast;
   if (nx) $('#goNext').onclick = () => { log('go_next', { from: id, to: nx.id }); openStep(nx.id); redraw(); };
   $('#backMap').onclick = closePanel;
   if (waitBox) wireMicroq(id, s.statusStyle[id] || 'rich', 'outcome');
@@ -690,7 +725,7 @@ function openList() {
   const groups = Object.entries(AREAS).map(([k, a]) => {
     const list = STEPS.filter(st => st.area === k && visible(st));
     return `<section><h3 style="--area:${a.color}">${a.stamp} ${a.label}</h3><ul class="steplist">
-      ${list.map(st => { const stt = s.steps[st.id].status; return `<li><button class="steprow ${stt}" data-open="${st.id}"><span>${st.title}</span><span class="st ${stt}">${statusText(stt)}</span></button></li>`; }).join('')}
+      ${list.map(st => { const stt = s.steps[st.id].status; return `<li><button class="steprow ${stt}" data-open="${st.id}"><span>${st.title}${stt === 'done' && s.steps[st.id].picks?.length ? `<small class="pick">You chose: ${s.steps[st.id].picks.at(-1)}</small>` : ''}</span><span class="st ${stt}">${statusText(stt)}</span></button></li>`; }).join('')}
     </ul></section>`;
   }).join('');
   const nx = s.next ? byId(s.next) : null;
@@ -961,7 +996,7 @@ function demoArrival(mode) {
   session.round = 'demo';
   const p = PRESETS.find(x => x.id === 'jonas');
   s.profile = { preset: p.id, name: p.name, flag: p.flag, origin: p.origin, visa: false, stay: p.stay, abroad: p.abroad };
-  for (const id of ['accounts', 'usihome', 'roomhunt', 'courses']) s.steps[id] = { status: 'done' };
+  for (const id of ['accounts', 'usihome', 'roomhunt', 'courses', 'funding']) s.steps[id] = { status: 'done' };
   s.steps.recognition = { status: 'waiting' }; s.waits.recognition = 2;
   Object.assign(s.flags, { savedCreds: true, housing: 'sublet', ownerLetter: true, courses: ['daf', 'ie', 'dm'], travelMode: mode, travelVia: params.get('via') === 'zurich' ? 'zurich' : 'milan',
     travelNote: { train: 'Six hours of mountains and tunnels, right on time.', flight: 'Cheap flight, bus on time. Lucky you.', car: 'Your family carries the boxes and leaves you a full fridge.' }[mode] });

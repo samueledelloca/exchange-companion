@@ -2,7 +2,7 @@
 // without touching the engine. Procedures are simplified for the simulation.
 // Texts shown to participants carry no barrier codes. For the analysis, the
 // problems map to Table 4.3 of Interim Report 1 as follows (problem id or step):
-//   visa B2; usihome failed or "interest" B1, B4; roomhunt B5, B6, B7; lease B6;
+//   visa (and visa-incomplete) B2; usihome failed or "interest" B1, B4; roomhunt B5, B6, B7; lease B6;
 //   arrival without room B5; register: Italian counter B14, sent back B9;
 //   permit silence B10; insurance by post B12; lost-credentials B13;
 //   course-clash B15; recognition wait B16; fine and Serafe bill B17.
@@ -27,6 +27,7 @@ export const PLACES = {
   roomsearch:{ x: 232, y: 315, label: 'Room search',      icon: '🔎' },
   courseportal:{ x: 82, y: 480, label: 'Course catalogue', icon: '📚' },
   homeuni:   { x: 232, y: 480, label: 'Home university',  icon: '🏫' },
+  grant:     { x: 157, y: 398, label: 'SEMP grant',       icon: '💶' },
   station:   { x: 356, y: 340, label: 'Lugano station',     icon: '🚉' },
   campus:    { x: 560, y: 214, label: 'USI campus',         icon: '🎓' },
   office:    { x: 680, y: 196, label: 'International office', icon: '🤝' },
@@ -36,6 +37,7 @@ export const PLACES = {
   // "Your mailbox" moves to wherever you end up living (set by the engine)
   home2:     { x: 800, y: 330, label: 'Your mailbox',       icon: '📬' },
   lake:      { x: 650, y: 424, label: 'Lakefront',          icon: '🌅' },
+  daytrips:  { x: 735, y: 330, label: 'Day trips',          icon: '🚠' },
   viewpoint: { x: 940, y: 236, label: 'Monte Brè',          icon: '⛰️' },
 };
 
@@ -69,9 +71,9 @@ export const TRIPS = [
   { who: 'Lena', profile: 'EU, one semester, first time abroad',
     story: 'Missed USI Home, found a sublet, went to Punto Città twice because of the owner\'s letter.',
     steps: [
-      ['accounts', 'win', 'Saved the username in a password manager.'],
       ['usihome', 'oops', 'Thought registering interest was enough. USI Home was full.'],
       ['roomhunt', 'win', 'Found a sublet in Viganello from an outgoing student.'],
+      ['accounts', 'win', 'Saved the username in a password manager.'],
       ['courses', 'win', 'Learning agreement sent, no clashes.'],
       ['arrive', 'win', 'Train through the Gotthard.'],
       ['welcome', 'win', 'Welcome day: USI card, and the tip about the 8-day deadline.'],
@@ -88,9 +90,9 @@ export const TRIPS = [
   { who: 'Ana', profile: 'Non-EU, one semester',
     story: 'Waited five weeks for the visa, got a room at USI Home, ran six procedures at once.',
     steps: [
-      ['accounts', 'win', 'Screenshot of the username, just in case.'],
       ['visa', 'meh', 'Embassy in another city, then five weeks of waiting.'],
       ['usihome', 'win', 'Applied the minute it opened and got a room.'],
+      ['accounts', 'win', 'Screenshot of the username, just in case.'],
       ['courses', 'oops', 'Two courses on Tuesday at 10:30. Changed the plan.'],
       ['visa', 'win', 'Visa collected.'],
       ['arrive', 'win', 'Flight to Zurich, then the train.'],
@@ -109,10 +111,10 @@ export const TRIPS = [
   { who: 'Tomás', profile: 'EU, full year, studied abroad before',
     story: 'Confident about the paperwork, still got a bus fine and a surprise bill.',
     steps: [
-      ['accounts', 'win', 'Password manager, as always.'],
       ['usihome', 'oops', 'Applied on time, but no room was left.'],
       ['roomhunt', 'meh', 'A listing asked for a deposit before any viewing. Walked away.'],
       ['roomhunt', 'win', 'One-year lease in Molino Nuovo, right for a full year.'],
+      ['accounts', 'win', 'Password manager, as always.'],
       ['courses', 'win', 'Study plan sent.'],
       ['arrive', 'win', 'Drove down with family.'],
       ['welcome', 'meh', 'Skipped the welcome day: "I have done this before."'],
@@ -166,6 +168,11 @@ export const MEMES = {
 // biometrics: 147 in total, billed by post after the biometrics (invoice received by an
 // exchange student in Lugano, Dec 2026: annual permit 95, permit card 22, biometrics 20,
 // postage 10; students first told us it was free), Swisscare-type student insurance 80-95 CHF/month,
+// SEMP grant for incoming students 380-440 CHF/month by country of the home university
+// (Movetia rates, as published by unibe.ch and unisg.ch for 2024/25; USI says the incoming
+// amount varies by country). Non-EU students: exemption possible with equivalent cover,
+// for example Swisscare through USI (desk.usi.ch, learn.lugano.ch). Cantonal
+// migration office +41 91 814 55 00, di-sp.migrazione@ti.ch (form CL0324, ti.ch),
 // Arcobaleno student monthly pass about 55, surcharge for a partially valid
 // ticket (wrong zones) about 75 plus the fare (75 in Zurich, 105 in Lausanne; Ticino not found), taxi
 // Malpensa-Lugano about 160, Serafe 335 a year per household.
@@ -188,32 +195,25 @@ function land(c, note, mood = 'win') {
   return { end: 'done', mood, note };
 }
 
+// Finding a home, step by step: shown at the top of each room-search scene so the
+// participant sees where they are in the whole process.
+const ROOM_STAGES = ['Apply for USI Home', 'Search the private market', 'Check the listing before paying', 'Pick a contract that fits your stay', 'Get the papers Punto Città will ask for'];
+function roomGuide(stage) {
+  return `<ol class="substeps">${ROOM_STAGES.map((t, i) => `<li class="${i < stage ? 'done' : i === stage ? 'cur' : ''}">${t}</li>`).join('')}</ol>`;
+}
+
 export const STEPS = [
   {
-    id: 'accounts', area: 'prep', place: 'laptop', title: 'Set up your USI accounts', mandatory: true,
-    requires: [],
-    scenes: {
-      start: () => ({
-        text: 'USI emails you a link to your new account. The page says the username is shown <b>only once</b>.',
-        why: true,
-        choices: [
-          { id: 'manager', label: 'Save it in a password manager', go: c => { c.set('savedCreds', true); c.days(1); return { end: 'done', mood: 'win', note: 'Saved. Future you says thanks.' }; } },
-          { id: 'screenshot', label: 'Take a screenshot', go: c => { c.set('savedCreds', true); c.days(1); return { end: 'done', mood: 'win', note: 'Screenshot taken. Somewhere between 400 cat photos, but safe.' }; } },
-          { id: 'memory', label: 'I will remember it', go: c => { c.set('savedCreds', false); c.days(1); return { end: 'done', mood: 'meh', note: 'Bold move. Let\'s see.' }; } },
-        ],
-      }),
-    },
-  },
-  {
     id: 'visa', area: 'prep', place: 'embassy', title: 'Get your Swiss visa', mandatory: true,
-    requires: ['accounts'], when: s => s.profile.origin === 'noneu' && s.profile.visa !== false, waitSteps: 2,
+    requires: [], when: s => s.profile.origin === 'noneu' && s.profile.visa !== false, waitSteps: 2,
     scenes: {
       start: () => ({
         text: 'As a non-EU student you need a Swiss visa before you travel. The embassy is in another city and the process can take weeks.',
         why: true,
         choices: [
-          { id: 'now', label: 'Book the embassy appointment now (fee about 80 CHF)', go: c => { c.spend(80, 'Swiss visa fee'); c.days(4); return { end: 'wait', mood: 'meh', note: 'Application handed in. Now the waiting starts.' }; } },
-          { id: 'later', label: 'Wait for more documents first', go: c => { c.spend(80, 'Swiss visa fee'); c.days(10); c.set('visaLate', true); return { end: 'wait', mood: 'oops', note: 'You lose ten days, then apply anyway. The waiting starts later.' }; } },
+          { id: 'ready', label: 'Gather every document first (admission letter, bank statement, insurance), then book (fee about 80 CHF)', go: c => { c.spend(80, 'Swiss visa fee'); c.days(6); return { end: 'wait', mood: 'win', note: 'Complete file handed in at the first try. Now the waiting starts.' }; } },
+          { id: 'now', label: 'Book the first free appointment and bring what I have', go: c => { c.spend(80, 'Swiss visa fee'); c.days(9); c.set('visaLate', true); c.problem('visa-incomplete'); return { end: 'wait', mood: 'oops', note: 'The bank statement was missing. You came back a week later with it. Now the waiting starts.' }; } },
+          { id: 'originals', label: 'Wait until USI posts the original admission letter, then book', go: c => { c.spend(80, 'Swiss visa fee'); c.days(14); c.set('visaLate', true); return { end: 'wait', mood: 'meh', note: 'Two weeks lost waiting for the post, but the embassy takes the file at once. Now the waiting starts, later than it could have.' }; } },
         ],
       }),
       waiting: c => c.statusScene({
@@ -231,7 +231,7 @@ export const STEPS = [
     requires: [],
     scenes: {
       start: () => ({
-        text: 'USI Home, the student residence, opens applications in three days. A friend says that registering your interest is already enough.',
+        text: `${roomGuide(0)}USI Home, the student residence, opens applications in three days. A friend says that registering your interest is already enough.`,
         why: true, tips: 'usihome',
         choices: [
           { id: 'apply', label: 'Apply the minute it opens', go: c => {
@@ -253,7 +253,7 @@ export const STEPS = [
     requires: ['usihome'], when: s => s.flags.housing !== 'usihome' || s.steps.roomhunt?.status === 'done',
     scenes: {
       start: c => ({
-        text: `You message 12 landlords from home. ${c.rng() < 0.5 ? 'One replies.' : 'Nobody replies for a week.'} Some only offer one-year leases or want a Swiss phone number. A new listing pops up in a Facebook group.`,
+        text: `${roomGuide(1)}You message 12 landlords from home. ${c.rng() < 0.5 ? 'One replies.' : 'Nobody replies for a week.'} Some only offer one-year leases or want a Swiss phone number. A new listing pops up in a Facebook group.`,
         tips: 'roomhunt',
         choices: [
           { id: 'listing', label: 'Look at the new listing', go: () => 'scam' },
@@ -261,7 +261,7 @@ export const STEPS = [
         ],
       }),
       scam: () => ({
-        text: 'Bright room in the centre, 600 CHF. The landlord is "abroad for work" and asks for a 1,200 CHF deposit by bank transfer before any viewing.',
+        text: `${roomGuide(2)}Bright room in the centre, 600 CHF. The landlord is "abroad for work" and asks for a 1,200 CHF deposit by bank transfer before any viewing.`,
         why: true,
         choices: [
           { id: 'pay', label: 'Pay the deposit, rooms go fast', go: c => { c.cost(1200, 'Deposit to a fake landlord'); c.problem('scam'); c.days(4); return 'scamResult'; } },
@@ -278,7 +278,7 @@ export const STEPS = [
         choices: [{ id: 'db', label: 'Try the USI housing database', go: c => { c.days(1); return 'offers'; } }],
       }),
       offers: () => ({
-        text: 'Two real options:<br>🏢 <b>Molino Nuovo</b>: your own lease, 650 CHF a month, deposit of three months, but the contract runs one year.<br>🏡 <b>Viganello</b>: a sublet from a student leaving for an exchange, 700 CHF a month, one month of deposit, exactly your semester.',
+        text: roomGuide(3) + 'Two real options:<br>🏢 <b>Molino Nuovo</b>: your own lease, 650 CHF a month, deposit of three months, but the contract runs one year.<br>🏡 <b>Viganello</b>: a sublet from a student leaving for an exchange, 700 CHF a month, one month of deposit, exactly your semester.',
         why: true,
         choices: [
           { id: 'lease', label: 'Take the one-year lease (2,600 CHF to move in)', go: c => { c.set('housing', 'lease'); c.spend(2600, 'Lease: 3 months deposit and first month'); c.cost(c.s.profile.stay === 'semester' ? 650 : 0, 'Extra month to leave the lease early'); c.days(5); return 'contractLease'; } },
@@ -286,13 +286,13 @@ export const STEPS = [
         ],
       }),
       contractLease: c => ({
-        text: c.s.profile.stay === 'semester'
+        text: roomGuide(4) + (c.s.profile.stay === 'semester'
           ? 'You sign. To leave after one semester you will pay one extra month. The contract is in your inbox.'
-          : 'You sign a one-year lease, which fits your full-year stay. The contract is in your inbox.',
+          : 'You sign a one-year lease, which fits your full-year stay. The contract is in your inbox.'),
         choices: [{ id: 'ok', label: 'Done, I have a room', go: () => ({ end: 'done', mood: 'win', note: 'You have an address in Lugano.' }) }],
       }),
       contractSublet: () => ({
-        text: 'The main tenant sends you the sublet contract. Is there anything else you want to ask for?',
+        text: roomGuide(4) + 'The main tenant sends you the sublet contract. Is there anything else you want to ask for?',
         why: true,
         choices: [
           { id: 'only', label: 'No, the contract is enough', go: c => { c.set('ownerLetter', false); return { end: 'done', mood: 'win', note: 'You have an address in Lugano.' }; } },
@@ -302,9 +302,37 @@ export const STEPS = [
     },
   },
   {
+    id: 'accounts', area: 'prep', place: 'laptop', title: 'Set up your USI accounts', mandatory: true,
+    // the account details arrive about a month before the semester, after the room is sorted
+    requires: ['usihome', 'roomhunt'],
+    scenes: {
+      start: () => ({
+        text: 'A month before the semester, USI emails you a link to your new account. The page says the username is shown <b>only once</b>.',
+        why: true,
+        choices: [
+          { id: 'manager', label: 'Save it in a password manager', go: c => { c.set('savedCreds', true); c.days(1); return { end: 'done', mood: 'win', note: 'Saved. Future you says thanks.' }; } },
+          { id: 'screenshot', label: 'Take a screenshot', go: c => { c.set('savedCreds', true); c.days(1); return { end: 'done', mood: 'win', note: 'Screenshot taken. Somewhere between 400 cat photos, but safe.' }; } },
+          { id: 'memory', label: 'I will remember it', go: c => { c.set('savedCreds', false); c.days(1); return { end: 'done', mood: 'meh', note: 'Bold move. Let\'s see.' }; } },
+        ],
+      }),
+    },
+  },
+  {
+    id: 'funding', area: 'prep', place: 'grant', title: 'Sort out your SEMP grant', mandatory: true,
+    requires: [], when: s => s.profile.origin === 'eu',
+    scenes: {
+      start: () => ({
+        text: 'Students from European partner universities can get a <b>SEMP grant</b> (the Swiss version of Erasmus+). Your home university nominates you, and the amount depends on its country: about 380 to 440 CHF a month. You sign a grant agreement before the exchange starts.',
+        choices: [
+          { id: 'sign', label: 'Check I am nominated and sign the grant agreement', go: c => { c.days(2); return { end: 'done', mood: 'win', note: 'Grant agreement signed.' }; } },
+        ],
+      }),
+    },
+  },
+  {
     id: 'arrive', area: 'prep', place: 'station', title: 'Travel to Lugano', mandatory: true,
     // the bridge between the two zones: Lugano opens once everything before departure is done
-    requires: ['accounts', 'visa', 'usihome', 'roomhunt', 'courses'],
+    requires: ['accounts', 'visa', 'usihome', 'roomhunt', 'courses', 'funding'],
     scenes: {
       start: c => ({
         text: `Bags packed. ${c.s.flags.housing ? 'Your room in Lugano is waiting.' : 'You still have no room in Lugano.'} How do you get there?`,
@@ -445,7 +473,7 @@ export const STEPS = [
         rich: 'Waiting for the cantonal office. Usually 3 to 6 weeks. <b>Nothing to do for you now.</b> A letter will invite you to take your fingerprints; the companion will tell you when it arrives.',
         bare: 'Permit application: in progress.',
         actions: [
-          { id: 'call', label: 'Call the office', reply: 'After 20 minutes on hold: "La pratica è in elaborazione." It is being processed.' },
+          { id: 'call', label: 'Call the office', reply: 'Cantonal migration office, Bellinzona: <b>+41 91 814 55 00</b>, <b>di-sp.migrazione@ti.ch</b>. After 20 minutes on hold: "La pratica è in elaborazione." It is being processed.' },
           { id: 'ask', label: 'Ask other students', reply: 'Three students say: totally normal, theirs took 4 to 6 weeks.' },
         ],
       }),
@@ -485,7 +513,7 @@ export const STEPS = [
           { id: 'later', label: 'It\'s just a letter, I\'ll do it later', go: c => { c.days(1); c.problem('postponed'); return { end: 'later', mood: 'oops', note: 'Postponed. The deadline does not move, though.' }; } },
         ],
       } : {
-        text: 'As a non-EU student you cannot get the exemption. You need a student health insurance (for example Swisscare), bought online.',
+        text: 'As a non-EU student you can only be exempted with a Swiss-equivalent student health insurance (for example Swisscare, offered through USI), bought online.',
         why: true,
         choices: [
           { id: 'buy', label: 'Buy the first one online now (about 95 CHF a month)', go: c => { c.days(1); c.spend(95 * (c.s.profile.stay === 'year' ? 12 : 6), 'Student health insurance'); return { end: 'done', mood: 'win', note: 'Done in ten minutes. The easiest procedure of the lot.', meme: ['Swiss health insurance, bought online', 'in ten minutes. Suspiciously easy.'] }; } },
@@ -607,10 +635,27 @@ export const STEPS = [
         ],
       }),
       met: () => ({
-        text: 'You meet students from last year. One shows you their trip on the companion, step by step.',
+        text: 'You meet students from last year. You ask what they did on weekends:<ul class="plain"><li>🫒 "The olive trail to Gandria, then the boat back."</li><li>🚠 "The funicular up Monte San Salvatore for the view."</li><li>🏊 "The lido, straight after class."</li><li>🏛️ "Old town and Parco Ciani on a Sunday, it\'s free."</li></ul>',
         choices: [
-          { id: 'trips', label: 'Look at their trips', go: c => { c.openTrips(); return { end: 'done', mood: 'win', note: 'New friends and inside knowledge.' }; } },
+          { id: 'plan', label: 'Plan a day trip', go: () => ({ end: 'done', mood: 'win', note: 'New friends and a plan for Saturday. Day trips are on your map.' }) },
           { id: 'later', label: 'Maybe later', go: () => ({ end: 'done', mood: 'win', note: 'New friends, at least.' }) },
+        ],
+      }),
+    },
+  },
+  {
+    // Leisure, open right after arrival: the permit can take two to three months,
+    // and the places to visit should not wait for it.
+    id: 'daytrips', area: 'everyday', place: 'daytrips', title: 'A free day: explore Lugano', mandatory: false,
+    requires: ['arrive'],
+    scenes: {
+      start: () => ({
+        text: 'A free Saturday. The permit is still on its way, but Lugano is not going anywhere. Where to?',
+        choices: [
+          { id: 'gandria', label: 'Walk the olive trail to Gandria (free)', go: c => { c.days(1); return { end: 'done', mood: 'win', note: 'Olive trees, the lake below, a village glued to the rock. Worth every step.' }; } },
+          { id: 'salvatore', label: 'Take the funicular up Monte San Salvatore', go: c => { c.days(1); return { end: 'done', mood: 'win', note: 'The whole lake from above. You can even see your street.' }; } },
+          { id: 'lido', label: 'Swim at the lido', go: c => { c.days(1); return { end: 'done', mood: 'win', note: 'Cold, clear water and a view of the mountains. Classes can wait.' }; } },
+          { id: 'oldtown', label: 'Old town and Parco Ciani (free)', go: c => { c.days(1); return { end: 'done', mood: 'win', note: 'Arcades, a gelato in Piazza della Riforma and a nap in the park.' }; } },
         ],
       }),
     },

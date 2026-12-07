@@ -578,3 +578,20 @@ button.chip.role:hover { border-color: var(--accent); }
 .ar-car .ar-cap .c2 { animation-delay: 4.1s; }
 .arrival.still .ar-cabin { display: none; }
 .arrival.still.ar-car .ar-land { opacity: 1; }
+
+/* ---------- Version 2 (final), feedback of 2.12: only what the feedback asked for ---------- */
+/* completed steps step back (grey), the suggested next step is bigger (map.js sizes it) */
+#map .node.done { opacity: .5; }
+#map .node.done .icon { filter: grayscale(1); }
+#map .node.done:hover, #map .node.done:focus-visible { opacity: .9; }
+#map .edge.done { opacity: .35; }
+#map .node .icon.big { font-size: 32px; }
+/* room search: where you are in the process (same look as the app's plain lists) */
+ol.substeps { padding-left: 1.4em; margin: 0 0 1em; color: var(--muted); }
+ol.substeps li { margin: .2em 0; }
+ol.substeps li.done { color: var(--win); }
+ol.substeps li.done::after { content: ' ✓'; }
+ol.substeps li.cur { color: var(--ink); font-weight: 700; }
+/* what you chose on a walked step */
+.picks ol { padding-left: 1.4em; margin: .25em 0 1em; }
+.steprow .pick { display: block; font-size: .85em; color: var(--muted); font-weight: 400; }

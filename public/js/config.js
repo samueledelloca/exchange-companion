@@ -5,6 +5,9 @@
 // any other day after that 'online'. ?round=test (or any label) overrides it, e.g.
 // for team tests. Sessions recorded until 20.11.2026 were relabelled 'test'.
 function studyRound() {
+  // Preview sites (https://<branch>.exchange-companion.pages.dev) share the study database:
+  // their sessions are always labelled 'preview', so they never mix with the real rounds.
+  if (location.hostname.endsWith('.exchange-companion.pages.dev')) return 'preview';
   const forced = new URLSearchParams(location.search).get('round');
   if (forced) return forced.replace(/[^a-z0-9-]/gi, '').slice(0, 40) || 'test';
   const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' }); // YYYY-MM-DD
@@ -14,6 +17,7 @@ function studyRound() {
 }
 
 export const CONFIG = {
+
   VERSION: 'dev', // replaced by scripts/deploy.sh; recorded in every session
   // Where the anonymous session log is POSTed. Relative, so it works under any
   // path prefix (e.g. /exchange-companion/). server.py records it as JSON Lines.
